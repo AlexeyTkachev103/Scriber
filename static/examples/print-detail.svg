@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 116">
+  <rect width="320" height="116" rx="8" fill="#e6edf5"/>
+  <rect x="11" y="29" width="141" height="76" rx="3" fill="#fff" stroke="#8294aa"/>
+  <rect x="168" y="29" width="141" height="76" rx="3" fill="#f0ede6" stroke="#8294aa"/>
+  <g fill="#244c86" font-family="sans-serif" font-weight="bold" font-size="12"><text x="11" y="21">Clear print</text><text x="168" y="21">Small, worn print</text></g>
+  <g font-family="serif">
+    <g fill="#233044" font-size="13" transform="translate(24 56)"><text>The old footbridge</text><text y="20">was built in 1862.</text></g>
+    <g fill="#716f68" font-size="8" transform="translate(191 62)"><text>The old footbridge</text><text y="12">was built in 1862.</text></g>
+  </g>
+  <path d="M190 55h68m-67 13h63m-62 11h65" stroke="#a0998d" stroke-opacity=".35" stroke-width=".6" stroke-dasharray="1.7 2.5"/>
+</svg>

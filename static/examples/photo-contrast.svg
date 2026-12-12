@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 116">
+  <rect width="320" height="116" rx="8" fill="#e6edf5"/>
+  <rect x="11" y="29" width="141" height="76" rx="3" fill="#d5d0c8" stroke="#8294aa"/>
+  <rect x="168" y="29" width="141" height="76" rx="3" fill="#fff" stroke="#8294aa"/>
+  <g fill="#244c86" font-family="sans-serif" font-weight="bold" font-size="12"><text x="11" y="21">Faded input</text><text x="168" y="21">More contrast</text></g>
+  <g font-family="sans-serif" font-size="11"><g fill="#9c9690" transform="translate(24 52)">
+    <text>The trail turns north</text><text y="16">just after the bridge.</text><text y="32">Follow the riverbank.</text></g>
+    <g fill="#1b2532" transform="translate(181 52)"><text>The trail turns north</text><text y="16">just after the bridge.</text><text y="32">Follow the riverbank.</text></g></g>
+</svg>

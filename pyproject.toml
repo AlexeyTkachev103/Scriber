@@ -1,0 +1,29 @@
+[project]
+name = "scriber"
+version = "0.1.0"
+description = "Local-first image OCR and transcript workspace"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "flask>=3.1,<4",
+    "pillow>=12,<13",
+    "pillow-heif>=1.1,<2",
+    "pytesseract>=0.3.13,<0.4",
+    "reportlab>=4.4,<5",
+    "gunicorn>=23,<24",
+    "python-dotenv>=1.2,<2",
+    "python-docx>=1.2,<2",
+    "pypdfium2>=5,<6",
+    "markdown-it-py>=4,<5",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9,<10",
+    "pypdf>=6,<7",
+    "pymupdf>=1.26,<2",
+    "playwright>=1.57,<2",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

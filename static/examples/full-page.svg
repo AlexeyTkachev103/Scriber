@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 144">
+  <rect width="240" height="144" rx="8" fill="#e6edf5"/>
+  <rect x="41" y="7" width="158" height="130" rx="2" fill="#fff" stroke="#8294aa"/>
+  <g fill="#244c86" font-family="sans-serif"><text x="56" y="26" font-size="10" font-weight="bold">A GUIDE TO THE HILLS</text><text x="56" y="38" font-size="6">FIELD NOTES</text></g>
+  <path d="M56 44h128" stroke="#244c86"/>
+  <path d="M56 55h55m-55 7h54m-54 7h51m-51 7h58m-58 7h55m-55 7h49m-49 14h58m-58 7h55m-55 7h44m28-63h55m-55 7h51m-51 7h56m-56 7h54m-54 7h48m-48 14h57m-57 7h54m-54 7h56m-56 7h42" fill="none" stroke="#6e829a" stroke-width="2" stroke-linecap="round"/>
+  <path d="M120 51v75" stroke="#b6c5d6" stroke-dasharray="3 3"/>
+</svg>

@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Scriber — OCR workspace</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1 class="brand">
+      <button id="go-home" class="brand-home" type="button" aria-label="Scriber home" title="Return to the start screen">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 5H5v6m16-6h6v6M5 21v6h6m16-6v6h-6M10 12h12m-12 4h12m-12 4h8"/></svg>
+        <span class="brand-copy">Scriber<span class="brand-caption">Images to text</span></span>
+      </button>
+    </h1>
+    <span class="engine-label" id="active-engine" role="status" aria-atomic="true" hidden></span>
+    <div class="top-actions"><button id="open-settings" type="button" class="quiet">App settings</button></div>
+  </header>
+  <main id="drop" aria-label="Pages and scan settings">
+    <input id="files" type="file" multiple hidden accept=".pdf,.heic,.heif,.jpg,.jpeg,.png,.webp,.tif,.tiff,.bmp,application/pdf,image/heic,image/heif,image/jpeg,image/png,image/webp,image/tiff,image/bmp">
+    <input id="pdf-file" type="file" multiple hidden accept=".pdf,application/pdf">
+    <div class="toolbar" id="toolbar" hidden>
+      <button id="add" type="button" class="quiet" aria-label="Add files">Add<span class="wide-label"> files</span></button>
+      <button id="add-example" type="button" class="quiet">Load example</button>
+      <button id="view-scan" type="button" class="text-button" hidden>This scan</button>
+      <button id="choose-scan-engine" type="button" class="quiet" hidden>Choose engine</button>
+      <button id="transcribe" type="button" aria-describedby="ocr-blocked" disabled>Transcribe</button>
+      <button id="run-documents" type="button" aria-describedby="ocr-blocked" hidden>Transcribe all documents</button>
+      <button id="stop" type="button" class="quiet" hidden>Stop after this page</button>
+      <button id="cancel-ocr" type="button" class="quiet" hidden>Cancel now</button>
+    </div>
+    <p id="ocr-blocked" class="hint ocr-blocked" role="status" hidden></p>
+    <div class="status-line"><p id="status" class="notice" role="status" aria-live="polite"></p><button id="show-job-details" class="text-button" type="button" hidden>Job details</button></div>
+    <div id="progress-panel" class="progress-panel" hidden>
+      <progress id="progress" value="0" max="1" aria-label="Overall progress"></progress>
+      <p id="progress-count" class="progress-count"></p>
+    </div>
+
+    <section id="welcome" class="welcome" aria-labelledby="welcome-title">
+      <svg viewBox="0 0 116 96" aria-hidden="true" class="scan-mark"><path d="M26 13H13v13m77-13h13v13M13 70v13h13m77-13v13H90M39 22h39v52H39zM48 34h21M48 44h21M48 54h21m-21 9h12"/><path class="beam" d="M4 48h108"/></svg>
+      <h2 id="welcome-title" tabindex="-1">Choose OCR engine</h2>
+      <p id="welcome-description">Choose an engine for photos and scans, or import text from a PDF.</p>
+      <div id="welcome-mode">
+        <fieldset id="output-type" class="transcribe-mode">
+          <legend>Transcribe as</legend>
+          <div class="mode-options">
+            <label><input id="output-image" type="radio" name="output-type" value="plain" autocomplete="off" aria-labelledby="image-mode-label" aria-describedby="image-mode-help">
+              <span><span id="image-mode-label">Image to text</span><small id="image-mode-help">Copy text or download TXT</small></span></label>
+            <label><input id="output-document" type="radio" name="output-type" value="document" autocomplete="off" checked aria-labelledby="document-mode-label" aria-describedby="document-mode-help">
+              <span><span id="document-mode-label">Document</span><small id="document-mode-help">Layout and document exports</small></span></label>
+            <label><input id="output-translate" type="radio" name="output-type" value="translate" autocomplete="off" aria-labelledby="translate-mode-label" aria-describedby="translate-mode-help">
+              <span><span id="translate-mode-label">Transcribe and Translate</span><small id="translate-mode-help">Translate each page after OCR</small></span></label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="welcome-actions">
+        <button id="choose" type="button">Choose engine</button>
+        <button id="choose-pdf" type="button" class="quiet">Import PDF</button>
+        <button id="load-example" type="button" class="quiet" aria-describedby="example-help">Load example</button>
+      </div>
+      <small id="upload-formats" hidden>PDF up to 80 MB · JPG, PNG, HEIC, WebP, TIFF, BMP up to 20 MB each</small>
+      <p class="hint" id="example-help">Try three English pages, including a sentence split across two pages.</p>
+      <section id="recent-files" class="recent-files" aria-labelledby="recent-title">
+        <div class="row recent-head">
+          <h3 id="recent-title">Recent files</h3>
+          <button id="clear-recent" class="text-button" type="button" hidden>Clear recent files</button>
+        </div>
+        <label class="check"><input id="remember-recent" type="checkbox" autocomplete="off" aria-describedby="recent-help" disabled> Remember recent files</label>
+        <p id="recent-help" class="hint">Keep up to five originals in this browser. Turning this off clears the list.</p>
+        <p id="recent-empty" class="hint" hidden>No recent files yet.</p>
+        <ul id="recent-list" class="recent-list" aria-label="Remembered originals" hidden></ul>
+        <p id="recent-status" class="hint" role="status"></p>
+      </section>
+    </section>
+
+    <section id="document-queue" class="settings-surface document-queue" aria-labelledby="queue-title" hidden>
+      <div class="queue-head row"><h2 id="queue-title">Documents</h2><p id="queue-capacity" class="hint"></p></div>
+      <nav id="documents" aria-label="Queued documents"></nav>
+      <p class="hint">Select a document to review or export it. Keep this tab open and the computer awake during a batch.</p>
+    </section>
+
+    <section id="translation-workspace" class="settings-surface" aria-labelledby="translation-title" hidden>
+      <h2 id="translation-title">Translation</h2>
+      <fieldset id="translation-languages" class="plain-fieldset translation-language-fields" aria-labelledby="translation-title" disabled>
+        <label for="translation-source">Translate from<select id="translation-source"><option value="auto">Auto-detect</option></select></label>
+        <label for="translation-target">Translate to<select id="translation-target"><option value="">Choose a language</option></select></label>
+      </fieldset>
+      <div class="row">
+        <p id="translation-hint" class="hint"></p>
+        <button id="open-translation-settings" class="text-button" type="button" hidden>Configure translation engine</button>
+        <button id="translate-only" class="quiet" type="button" hidden>Translate pages</button>
+      </div>
+    </section>
+
+    <section id="workspace" class="workspace" aria-label="OCR workspace" hidden>
+      <aside class="rail" aria-labelledby="page-heading">
+        <div class="rail-head"><h2 id="page-heading">Pages <span id="count"></span></h2><button id="clear" class="text-button" type="button">Clear</button></div>
+        <nav id="pages" aria-label="Document pages"></nav>
+        <div class="page-actions">
+          <button id="up" class="quiet" type="button" aria-label="Move page up" title="Move page up">Up</button>
+          <button id="down" class="quiet" type="button" aria-label="Move page down" title="Move page down">Down</button>
+          <button id="remove" class="quiet" type="button" aria-label="Remove page">Remove</button>
+        </div>
+      </aside>
+      <div class="review" data-pane="text" id="review">
+        <div class="mobile-panes" role="group" aria-label="Page view">
+          <button id="show-source" aria-pressed="false" class="quiet" type="button">Photo</button>
+          <button id="show-text" aria-pressed="true" class="quiet" type="button">Transcript</button>
+        </div>
+        <section class="source" aria-labelledby="source-title">
+          <div class="pane-bar"><h2 id="source-title">Original photo</h2><button id="zoom" class="text-button" type="button" hidden>Zoom</button></div>
+          <div class="image-area">
+            <img id="image" alt="Original page" hidden>
+            <p id="image-placeholder" hidden>Preview will appear after transcription.</p>
+          </div>
+        </section>
+        <section class="editor" aria-labelledby="editor-title">
+          <div class="pane-bar">
+            <h2 id="editor-title">Transcript</h2>
+            <div class="row">
+              <button id="toggle-preview" type="button" class="quiet" aria-pressed="false" aria-controls="transcript-preview" hidden>Preview</button>
+              <button id="copy-page" class="text-button" type="button">Copy page</button>
+            </div>
+          </div>
+          <p id="page-note" class="page-note" hidden></p>
+          <textarea id="transcript" aria-label="Page transcript" rows="12" maxlength="200000" spellcheck="false" dir="auto" placeholder="Transcribed text will appear here."></textarea>
+          <div id="transcript-preview" class="transcript-preview" role="region" aria-label="Formatted transcript preview" hidden></div>
+          <button id="retry" class="quiet retry" type="button" hidden>Retry this page</button>
+          <section id="translation-editor" class="translation-editor" aria-labelledby="translation-page-title" hidden>
+            <div class="pane-bar">
+              <h2 id="translation-page-title">Translation</h2>
+              <button id="copy-page-translation" class="text-button" type="button">Copy translation</button>
+            </div>
+            <p id="translation-page-note" class="page-note" hidden></p>
+            <textarea id="translated-text" aria-label="Page translation" rows="8" maxlength="200000" dir="auto" spellcheck="false"></textarea>
+          </section>
+        </section>
+      </div>
+    </section>
+    <div id="output" class="output" hidden>
+      <p id="ready-count"></p>
+      <div class="output-actions">
+        <button id="view-output" class="text-button" type="button" hidden>Document output</button>
+        <button id="open-export" class="quiet" type="button" disabled>Download…</button><button id="copy-all" type="button" disabled>Copy all text</button>
+      </div>
+    </div>
+
+    <div id="translation-output" class="output" hidden>
+      <p id="translation-count"></p>
+      <div class="output-actions">
+        <button id="download-translation" class="quiet" type="button" disabled>Download translation TXT</button>
+        <button id="copy-translations" class="quiet" type="button" disabled>Copy all translations</button>
+      </div>
+    </div>
+
+    <div class="work-settings">
+      <section id="scan-settings" class="settings-surface" aria-labelledby="scan-title" hidden>
+        <header class="section-head"><h2 id="scan-title" tabindex="-1">This scan</h2><p class="hint">Applies to this batch. Changes won’t rerun completed pages.</p></header>
+        <fieldset id="scan-controls" class="plain-fieldset" aria-labelledby="scan-title" disabled>
+          <div class="scan-basics">
+            <div id="scan-languages"></div>
+            <div class="scan-quick">
+              <div class="row scan-quick-head">
+                <h3>Photo and text</h3>
+                <button id="show-photo-text-examples" class="text-button" type="button" aria-haspopup="dialog">See examples</button>
+              </div>
+              <label class="check"><input id="enhance" type="checkbox" checked aria-describedby="enhance-hint"> Improve photo contrast</label>
+              <p id="enhance-hint" class="hint">Darkens faint print before OCR. Your original photo stays unchanged.</p>
+              <label class="check"><input id="join-words" type="checkbox" aria-describedby="join-words-hint"> Join words split at line ends</label>
+              <p id="join-words-hint" class="hint">Joins words split by a hyphen at the end of a line. Check joins in Preview.</p>
+              <label class="check"><input id="keep-breaks" type="checkbox" aria-describedby="breaks-hint"> Keep original line breaks</label>
+              <p id="breaks-hint" class="hint">Keeps each line when you copy or export, instead of reflowing paragraphs.</p>
+              <label class="check"><input id="no-meta" type="checkbox" autocomplete="off" aria-describedby="no-meta-hint"> No meta</label>
+              <p id="no-meta-hint" class="hint">Hides OCR notes such as [unreadable] in previews, copy, and downloads. Your editable text stays unchanged.</p>
+              <label class="check"><input id="flow-pages" type="checkbox" autocomplete="off" aria-describedby="flow-hint"> Flow text across pages</label>
+              <p id="flow-hint" class="hint">Joins text in page order without forcing a break at each source page. Applies to Copy all, TXT, Word, and Text PDF.</p>
+              <fieldset class="plain-fieldset document-elements" aria-describedby="elements-hint">
+                <legend>Identify document elements</legend>
+                <p id="elements-hint" class="hint">Choose an OCR engine to mark document elements.</p>
+                <div id="recognition-elements" class="recognition-elements">
+                  <label class="check"><input type="checkbox" value="headings"> Headings and page headers</label>
+                  <label class="check"><input type="checkbox" value="tables"> Tables</label>
+                  <label class="check"><input type="checkbox" value="formulas"> Formulas</label>
+                  <label class="check"><input type="checkbox" value="lists"> Lists and notes</label>
+                </div>
+              </fieldset>
+            </div>
+          </div>
+
+          <section class="settings-group" id="recognition" aria-labelledby="recognition-title" hidden>
+            <h3 id="recognition-title">Recognition options</h3>
+            <div id="tesseract-settings" hidden>
+              <div class="form-grid recognition-grid">
+                <div class="select-control">
+                  <label for="profile">Print quality</label><select id="profile" aria-describedby="quality-help">
+                    <option value="fast">Standard (quicker)</option><option value="best">Best language models (slower)</option>
+                  </select>
+                  <p id="quality-help" class="hint">Start here for sharp, evenly lit print.</p>
+                </div>
+                <div class="select-control">
+                  <label for="layout">Page layout</label><select id="layout" aria-describedby="layout-help">
+                    <option value="auto">Full page / columns</option><option value="block">Single block / crop</option>
+                    <option value="sparse">Scattered text / labels</option>
+                  </select>
+                  <p id="layout-help" class="hint">Let Tesseract find columns and sections on a full page.</p>
+                </div>
+              </div>
+            </div>
+            <div id="tesseract-advanced" hidden>
+              <label class="check"><input id="retry-layout" type="checkbox" checked aria-describedby="retry-layout-help"> Try another layout if confidence is low</label>
+              <p id="retry-layout-help" class="hint">May catch missed words, but can take a second pass.</p>
+              <label class="check"><input id="detect" type="checkbox" aria-describedby="detect-help"> Detect writing system</label>
+              <p id="detect-help" class="hint">Uses the writing system as a hint, not an exact language match.</p>
+            </div>
+            <div id="local-ai-settings" hidden>
+              <fieldset><legend>OCR prompts</legend>
+                <label>Plain transcription<textarea id="prompt-plain" rows="3" maxlength="4000"></textarea></label>
+                <label>Structured transcription<textarea id="prompt-structured" rows="4" maxlength="4000"></textarea></label>
+                <label>Format scan<textarea id="prompt-scan" rows="3" maxlength="4000"></textarea></label>
+                <button id="reset-prompts" type="button" class="quiet">Reset prompts</button>
+              </fieldset>
+            </div>
+          </section>
+          <div class="row save-defaults">
+            <button id="save-scan-defaults" type="button" class="quiet" aria-describedby="scan-save-status">Save as defaults</button>
+            <p id="scan-save-status" class="hint" role="status">Save your OCR settings for next time in this browser.</p>
+          </div>
+        </fieldset>
+      </section>
+
+      <section id="document-output" class="settings-surface" aria-labelledby="document-title" hidden>
+        <header class="section-head"><h2 id="document-title" tabindex="-1">Document output</h2><p class="hint">Style Word and Text PDF without changing the transcript.</p></header>
+        <fieldset class="scan-layout">
+          <legend>Scan a layout</legend>
+          <p id="scan-format-description" class="hint">Estimate the layout from the original page images, such as columns and heading styles. Scriber uses the estimate for the preview and Word or Text PDF exports. It doesn’t transcribe pages or change your text.</p>
+          <div class="scan-layout-actions">
+            <div class="scan-format-row">
+              <button id="scan" type="button" class="quiet" aria-describedby="scan-format-description scan-help" disabled>Scan format</button>
+              <div class="select-control" id="passes-label" hidden>
+                <label for="passes">Scan passes</label>
+                <select id="passes" disabled><option value="1">One pass</option><option value="2">Two passes</option></select>
+              </div>
+            </div>
+            <button id="cancel-scan" type="button" class="quiet" hidden>Cancel layout scan</button>
+          </div>
+          <p id="scan-help" class="hint"></p>
+          <p id="format-status" class="hint" role="status"></p>
+        </fieldset>
+        <fieldset id="format-controls" class="plain-fieldset" aria-labelledby="document-title" disabled>
+          <fieldset class="format-examples">
+            <legend>Try a preset</legend>
+            <div id="format-examples" class="format-example-grid"></div>
+            <p id="format-examples-help" class="hint">Choose a layout, check the preview, then adjust the settings below. Save your version as a preset file to use it again.</p>
+            <div class="row"><input type="file" id="preset-file" accept=".json,application/json" hidden>
+              <button id="load-format" type="button" class="quiet">Load preset</button><button id="save-format" type="button" class="quiet">Save preset</button><button id="reset-format" type="button" class="quiet">Reset styles</button>
+            </div>
+            <p id="format-examples-status" class="hint" role="status"></p>
+          </fieldset>
+          <fieldset class="output-page-options"><legend>Page layout</legend><div id="layout-fields" class="form-grid format-grid"></div></fieldset>
+          <div class="document-proof">
+            <header class="document-proof-header">
+              <h3 id="document-preview-title">Document preview</h3>
+              <p class="hint" id="document-preview-source" role="status">Sample text before transcription</p>
+            </header>
+            <div id="document-preview" class="document-proof-stage" tabindex="0" role="region" aria-labelledby="document-preview-title" aria-describedby="document-preview-source document-preview-note"></div>
+            <p class="hint" id="document-preview-note">Scroll to see more. Export pagination may differ.</p>
+          </div>
+          <fieldset class="output-text-options">
+            <legend>Text styles</legend>
+            <p class="hint">Choose part of the document to style, then check the preview above.</p>
+            <label>Element<select id="style-kind"></select></label><div id="style-fields" class="form-grid format-grid"></div>
+          </fieldset>
+          <p id="format-summary" class="hint"></p>
+        </fieldset>
+      </section>
+    </div>
+  </main>
+
+  <main id="settings" class="app-settings" aria-labelledby="settings-title" hidden>
+    <header class="settings-page-head">
+      <div><h2 id="settings-title" tabindex="-1">App settings</h2><p class="hint">Choose engines for reading photos and translating text.</p></div>
+      <button id="back-settings" type="button" class="quiet">Back to pages</button>
+    </header>
+    <section class="settings-surface engine-section" aria-labelledby="engine-title">
+      <div id="scan-language-summary" class="scan-context" hidden>
+        <div><h3>Text languages</h3><p id="language-summary">English</p></div>
+        <button id="edit-languages" type="button" class="text-button">Change languages</button>
+      </div>
+      <div id="settings-languages">
+        <fieldset id="language-choice" class="language-choice" aria-describedby="language-help" disabled>
+          <legend id="scan-languages-title" tabindex="-1">Text languages</legend>
+          <div class="language-grid" id="languages"></div>
+          <p id="language-help" class="hint">Select more than one for mixed-language text. Automatic is for supported vision engines.</p>
+          <p id="api-recognition" class="hint" hidden>The selected text languages are hints for the vision model.</p>
+        </fieldset>
+      </div>
+      <div class="select-control">
+        <label id="engine-title" for="engine">OCR engine</label><select id="engine" aria-describedby="provider-setup" autocomplete="off" disabled>
+          <option value="" selected>Choose OCR engine</option>
+          <optgroup label="Local"><option value="local">Tesseract (local)</option><option value="ollama_local">Ollama (local)</option></optgroup>
+          <optgroup label="API"><option value="openai">OpenAI (GPT)</option><option value="anthropic">Claude (Anthropic)</option>
+            <option value="ollama">Ollama Cloud</option><option value="openrouter">OpenRouter</option><option value="custom">Custom (OpenAI-compatible)</option></optgroup>
+        </select>
+      </div>
+      <p id="settings-load-status" class="hint" role="status"></p>
+      <div id="engine-check" class="engine-check" hidden>
+        <p id="provider-setup" class="hint" role="status"></p>
+        <button id="copy-setup-command" class="quiet" type="button" hidden>Copy install command</button>
+        <p id="setup-copy-status" class="hint" role="status"></p>
+        <p id="provider-model" class="hint"></p>
+        <div id="ollama-model-picker" class="model-picker" hidden>
+          <label for="model">Installed vision model</label>
+          <select id="model" aria-describedby="model-status" disabled><option value="">Load models first</option></select>
+          <button id="load-models" type="button" class="quiet">Load models</button>
+          <p id="model-status" class="hint" role="status"></p>
+        </div>
+        <div class="row"><button id="test-engine" class="quiet" type="button">Test engine</button><strong id="test-state" class="test-state" role="status">Not tested</strong></div>
+        <p id="test-message" class="hint" role="status"></p>
+      </div>
+      <div class="row">
+        <button id="save-ocr-settings" type="button" class="quiet" aria-describedby="ocr-save-status" disabled>Save settings</button>
+        <p id="ocr-save-status" class="hint" role="status">Save your OCR settings for next time in this browser.</p>
+      </div>
+    </section>
+    <section class="settings-surface engine-section translation-section" aria-labelledby="translation-settings-title">
+      <h3 id="translation-settings-title" tabindex="-1">Translation engine</h3>
+      <p class="hint">Choose a separate model for translation. It receives transcript text, not the original files.</p>
+      <fieldset id="translation-engine-controls" class="plain-fieldset" aria-labelledby="translation-settings-title" disabled>
+        <label for="translation-engine">Translation provider
+          <select id="translation-engine" autocomplete="off"><option value="">Choose translation provider</option></select>
+        </label>
+        <div id="translation-local-picker" class="model-picker" hidden>
+          <label for="translation-local-model">Installed translation model</label>
+          <select id="translation-local-model" disabled><option value="">Load models first</option></select>
+          <button id="load-translation-models" type="button" class="quiet">Load translation models</button>
+          <p id="translation-model-status" class="hint" role="status"></p>
+        </div>
+        <label id="translation-api-picker" for="translation-api-model" hidden>Translation model ID
+          <input id="translation-api-model" type="text" autocomplete="off" spellcheck="false" maxlength="200" aria-describedby="translation-setup">
+        </label>
+        <p id="translation-setup" class="hint"></p>
+        <div class="row">
+          <button id="save-translation-settings" class="quiet" type="button">Save translation settings</button>
+          <p id="translation-save-status" class="hint" role="status"></p>
+        </div>
+      </fieldset>
+    </section>
+    <section class="settings-surface appearance-section" aria-labelledby="appearance-title">
+      <h3 id="appearance-title">Appearance</h3>
+      <label>Theme<select id="theme"><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    </section>
+  </main>
+
+  <dialog id="pdf-dialog" aria-labelledby="pdf-title">
+    <div class="dialog-head"><h2 id="pdf-title">Choose PDF pages</h2></div>
+    <form method="dialog" id="pdf-range-form" class="dialog-body">
+      <p id="pdf-document" class="pdf-document"></p>
+      <div class="form-grid pdf-range-fields">
+        <label for="pdf-first">First page<input id="pdf-first" type="number" min="1" step="1" required autofocus></label>
+        <label for="pdf-last">Last page<input id="pdf-last" type="number" min="1" step="1" required aria-describedby="pdf-range-hint"></label>
+      </div>
+      <p id="pdf-range-hint" class="hint" role="status"></p>
+      <div>
+        <label class="check"><input id="pdf-force" type="checkbox" aria-describedby="pdf-force-hint"> Force OCR</label>
+        <p id="pdf-force-hint" class="hint">Normally Scriber keeps selectable text and queues scanned pages. Turn this on to queue every selected page for OCR.</p>
+      </div>
+      <div class="row">
+        <button class="quiet" type="submit" value="cancel" formnovalidate>Cancel</button>
+        <button id="pdf-import" type="submit" value="import">Import pages</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="batch-pdf-dialog" class="batch-pdf-dialog" aria-labelledby="batch-pdf-title">
+    <div class="dialog-head"><h2 id="batch-pdf-title">Review PDF imports</h2></div>
+    <form method="dialog" id="batch-pdf-form" class="dialog-body">
+      <p class="hint">Use whole PDFs or pick ranges. Deselect any document you want to skip.</p>
+      <div id="batch-pdf-rows" class="batch-pdf-rows"></div>
+      <div class="batch-pdf-footer">
+        <p id="batch-pdf-capacity" class="hint" role="status"></p>
+        <div class="row">
+          <button class="quiet" type="submit" value="cancel" formnovalidate>Cancel</button>
+          <button id="batch-pdf-import" type="submit" value="import">Import selected PDFs</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="photo-text-examples" class="photo-text-dialog" aria-labelledby="photo-text-title">
+    <div class="dialog-head"><h2 id="photo-text-title">Photo and text examples</h2><button class="text-button" type="button" data-close autofocus>Close</button></div>
+    <div class="dialog-body">
+      <section class="photo-text-example" aria-labelledby="contrast-example-title">
+        <h3 id="contrast-example-title">Improve photo contrast</h3>
+        <p class="hint">Changes what the OCR engine reads, not your original photo. This faded line read more accurately with contrast on.</p>
+        <div class="photo-text-comparison">
+          <figure><figcaption>Off</figcaption><img src="/static/examples/option-effects/contrast-off.png" width="832" height="280" loading="lazy" alt="Faded OCR input. Transcript excerpt misreads RETURN BEFORE DUSK as RETURN BerORE Use."></figure>
+          <figure><figcaption>On</figcaption><img src="/static/examples/option-effects/contrast-on.png" width="832" height="280" loading="lazy" alt="The same line with added contrast. Transcript excerpt reads RETURN BEFORE DUSK."></figure>
+        </div>
+      </section>
+      <section class="photo-text-example" aria-labelledby="join-example-title">
+        <h3 id="join-example-title">Join words split at line ends</h3>
+        <p class="hint">Cleans up the OCR result. A real hyphen may need to be restored in the transcript preview.</p>
+        <div class="photo-text-comparison">
+          <figure><figcaption>Off</figcaption><img src="/static/examples/option-effects/join-off.png" width="832" height="176" loading="lazy" alt="The transcript breaks the word garden into gar- at the end of one line and den at the start of the next."></figure>
+          <figure><figcaption>On</figcaption><img src="/static/examples/option-effects/join-on.png" width="832" height="176" loading="lazy" alt="The transcript joins the split into one word: garden."></figure>
+        </div>
+      </section>
+      <section class="photo-text-example" aria-labelledby="breaks-example-title">
+        <h3 id="breaks-example-title">Keep original line breaks</h3>
+        <p class="hint">Changes copy and text exports, not OCR. Keep it off for flowing paragraphs; turn it on for verse or line-by-line copying.</p>
+        <div class="photo-text-comparison">
+          <figure><figcaption>Off</figcaption><img src="/static/examples/option-effects/breaks-off.png" width="832" height="176" loading="lazy" alt="Copied together on one line: Follow the path. Keep left at the gate."></figure>
+          <figure><figcaption>On</figcaption><img src="/static/examples/option-effects/breaks-on.png" width="832" height="176" loading="lazy" alt="Copied on two original lines: Follow the path. Then a line break before Keep left at the gate."></figure>
+        </div>
+      </section>
+      <section class="photo-text-example" aria-labelledby="no-meta-example-title">
+        <h3 id="no-meta-example-title">No meta</h3>
+        <p class="hint">Hides recognition notes, not citations or text from the original page. Turn it off to review the notes again.</p>
+        <div class="photo-text-comparison meta-comparison">
+          <figure><figcaption>Off</figcaption><blockquote>See the garden plan [1]. The path ends [unreadable] near the gate.</blockquote></figure>
+          <figure><figcaption>On</figcaption><blockquote>See the garden plan [1]. The path ends near the gate.</blockquote></figure>
+        </div>
+      </section>
+      <section class="photo-text-example" aria-labelledby="flow-example-title">
+        <h3 id="flow-example-title">Flow text across pages</h3>
+        <p class="hint">Use Load example and transcribe the three pages. Turn on Flow text across pages and choose Copy all text to join the sentence split between pages 2 and 3. Keep original line breaks off to join it on one line. The editor and PDFs with original photos keep their source pages.</p>
+      </section>
+      <section class="photo-text-example" aria-labelledby="elements-example-title">
+        <h3 id="elements-example-title">Identify document elements</h3>
+        <p class="hint">A vision engine can mark headings, tables, formulas, and lists so they appear as document elements in Preview and supported exports. Tesseract can suggest headings only. Check the marks against the source page.</p>
+        <div class="photo-text-comparison">
+          <figure><figcaption>Plain transcript</figcaption><img src="/static/examples/option-effects/elements-off.png" width="832" height="624" loading="lazy" alt="The heading, table entries, equation and list are presented as plain text."></figure>
+          <figure><figcaption>With elements identified</figcaption><img src="/static/examples/option-effects/elements-on.png" width="832" height="624" loading="lazy" alt="The document preview shows a bold heading, table cells, a typeset equation, and a bulleted list."></figure>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="job-details" aria-labelledby="job-title">
+    <div class="dialog-head"><h2 id="job-title">Job details</h2><button class="text-button" type="button" data-close>Close</button></div>
+    <div class="dialog-body">
+      <p class="hint">Only job messages, not transcript text or prompts.</p>
+      <ol id="log" class="log"></ol>
+      <button id="clear-log" type="button" class="quiet">Clear log</button>
+    </div>
+  </dialog>
+
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <div class="dialog-head"><h2 id="export-title">Download transcript</h2><button class="text-button" type="button" data-close>Close</button></div>
+    <form class="dialog-body" id="export-form">
+      <label>File name<input id="title" type="text" maxlength="120" placeholder="Scriber transcript"></label>
+      <label id="export-type-label">File type<select id="mode"><option value="txt">Plain text (.txt)</option><option value="docx">Word (.docx)</option><option value="text">Text PDF</option><option value="searchable">PDF with original photos</option></select></label>
+      <label id="use-format-label" class="check" hidden><input id="use-format" type="checkbox"> Apply layout and styles</label>
+      <p id="export-hint" class="hint" role="status"></p>
+      <button id="download" type="submit">Download</button>
+    </form>
+  </dialog>
+
+  <dialog id="zoom-dialog" aria-labelledby="zoom-title" class="zoom-dialog">
+    <div class="dialog-head"><h2 id="zoom-title">Original photo</h2><button class="text-button" data-close type="button">Close</button></div>
+    <div class="zoom-content"><img id="zoom-image" alt="Original page at full preview size"></div>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <div class="dialog-head"><h2 id="confirm-title"></h2></div>
+    <form class="dialog-body" method="dialog"><p id="confirm-text"></p><div class="row">
+      <button value="cancel" type="submit" class="quiet" autofocus>Cancel</button><button id="confirm-action" value="ok" type="submit"></button>
+    </div></form>
+  </dialog>
+  <script type="module" src="/static/js/app.mjs"></script>
+</body>
+</html>
