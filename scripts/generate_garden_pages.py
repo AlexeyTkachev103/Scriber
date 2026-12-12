@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 OUT = Path(__file__).resolve().parents[1] / 'static' / 'examples'
-FONTS = Path('/usr/share/fonts/truetype/dejavu')
+FONTS = OUT.parent / 'vendor' / 'liberation'
 PAPER = '#fffefa'
 INK = '#192c2a'
 WIDTH, MARGIN = 1680, 124
@@ -27,8 +27,8 @@ PAGES = (
 
 def render(blocks):
     fonts = {
-        'heading': ImageFont.truetype(FONTS / 'DejaVuSans-Bold.ttf', 54),
-        'body': ImageFont.truetype(FONTS / 'DejaVuSans.ttf', 41),
+        'heading': ImageFont.truetype(FONTS / 'LiberationSans-Bold.ttf', 54),
+        'body': ImageFont.truetype(FONTS / 'LiberationSans-Regular.ttf', 41),
     }
     image = Image.new('RGB', (WIDTH, 2160), PAPER)
     draw = ImageDraw.Draw(image)

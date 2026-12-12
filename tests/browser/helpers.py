@@ -11,7 +11,7 @@ from reportlab.pdfgen.canvas import Canvas
 from werkzeug.serving import make_server
 from app import app
 
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+FONT = Path(__file__).resolve().parents[2] / 'static/vendor/dejavu/DejaVuSans.ttf'
 STRUCTURE_SAMPLE = Path(__file__).resolve().parents[2] / "static" / "examples" / "structure-demo.png"
 VISION_TRANSCRIPT = r"""[header] Учебный пример
 

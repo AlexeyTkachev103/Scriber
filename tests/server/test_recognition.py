@@ -84,6 +84,21 @@ def test_binary_setup_defaults_to_english_only(debian_english_only, monkeypatch)
         assert probe.json["error"] == data["message"]
 
 
+def test_tessdata_path_with_windows_separators_stays_one_argument(monkeypatch):
+    path = r'C:\Program Files\Tesseract-OCR\tessdata'
+
+    def list_languages(command, **kwargs):
+        assert command[1:] == ['--list-langs', '--tessdata-dir', path]
+        return subprocess.CompletedProcess(command, 0, stdout='List of available languages (2):\r\neng\r\nosd\r\n')
+
+    monkeypatch.setattr(local_ocr, 'run', list_languages)
+    local_ocr._installed.cache_clear()
+    try:
+        assert local_ocr._installed('fast', path, '') == {'eng', 'osd'}
+    finally:
+        local_ocr._installed.cache_clear()
+
+
 def test_real_defaults_work_with_only_english_installed(tmp_path, monkeypatch):
     native_data = local_ocr.data_dir("fast") or os.getenv("TESSDATA_PREFIX")
     if not native_data:

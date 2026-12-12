@@ -14,7 +14,7 @@ from scriber.ocr import local_ocr
 from scriber.providers import local_ollama
 
 HEADERS = {"X-Scriber": "1"}
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+FONT = Path(__file__).resolve().parents[2] / 'static/vendor/dejavu/DejaVuSans.ttf'
 CJK = "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf"
 
 

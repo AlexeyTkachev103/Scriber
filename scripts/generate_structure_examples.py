@@ -33,6 +33,7 @@ $$ A = L \times W $$
 - Label each bed.
 - Check the width.'''
 MARKUP = '''<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="/static/fonts.css">
 <link rel="stylesheet" href="/static/style.css">
 <style>
   :root {background:#fff}

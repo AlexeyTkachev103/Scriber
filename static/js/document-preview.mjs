@@ -37,7 +37,6 @@ const MARGINS = {narrow:36, normal:48, wide:72};
 export const COLUMN_GAP_POINTS = {small:12, medium:24, large:36};
 const SPACING = {none:0, small:.35, medium:.7, large:1.25};
 const INDENT = {none:0, small:1, medium:2, large:3};
-const FONTS = {sans:'system-ui, sans-serif', serif:'Georgia, serif', mono:'ui-monospace, monospace'};
 const KINDS = {heading:'subtitle', header:'header_footer', footer:'header_footer', code:'body'};
 
 function textExcerpt(text, limit) {
@@ -72,7 +71,7 @@ function styleBlock(block, item, preset) {
   const spec = preset.styles[KINDS[block.kind] ?? block.kind] ?? preset.styles.body;
   const size = preset.base_size * spec.size_ratio;
   Object.assign(item.style, {
-    fontFamily:FONTS[block.kind === 'code' ? 'mono' : spec.font_category],
+    fontFamily:`var(--font-${block.kind === 'code' ? 'mono' : spec.font_category})`,
     fontSize:`calc(${size} * max(1.12px, var(--proof-unit)))`,
     fontWeight:spec.bold ? 'bold' : 'normal', fontStyle:spec.italic ? 'italic' : 'normal',
     textAlign:spec.align, lineHeight:String(1.15 * Number(spec.line_spacing === 'single' ? 1 : spec.line_spacing)),

@@ -12,65 +12,54 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.utils import ImageReader, simpleSplit
 from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfbase.ttfonts import TTFont, TTFError
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import (BaseDocTemplate, Frame, LongTable, PageBreak, PageTemplate, Paragraph,
                                SimpleDocTemplate, Spacer, TableStyle)
 
+from ..settings import ROOT
 from .equations import parse_equation
 from .layout import INDENT, LEADING, SPACING, geometry, normalize
 from .pdf_equations import EquationFlowable
 from .transcript import block_sections, inline_runs, plain_text
 
-FONT_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-BASE = "ScriberUnicode"
-pdfmetrics.registerFont(TTFont(BASE, FONT_PATH))
-FONTS = {("sans", False, False): BASE}
-for family, filename in (("sans", "DejaVuSans"), ("serif", "DejaVuSerif"), ("mono", "DejaVuSansMono")):
-    slant = "Italic" if family == "serif" else "Oblique"
-    for (bold, italic), suffix in {(False, False): "", (True, False): "Bold", (False, True): slant,
-                                  (True, True): "Bold" + slant}.items():
-        path = Path(FONT_PATH).with_name(filename + ("-" + suffix if suffix else "") + ".ttf")
-        key = (family, bold, italic)
-        if key not in FONTS and path.is_file():
-            name = f"Scriber-{family}-{suffix or 'Regular'}"
-            pdfmetrics.registerFont(TTFont(name, str(path)))
-            FONTS[key] = name
-# Debian's core DejaVu package may not contain the proportional italic faces.
-for family in ('sans', 'serif'):
-    for bold in (False, True):
-        key = (family, bold, True)
-        suffix = 'BoldItalic' if bold else 'Italic'
-        if key in FONTS:
+FONT_ROOT = ROOT / "static" / "vendor"
+FONTS = {}
+for family in ("sans", "serif", "mono"):
+    for bold, italic, style in ((False, False, "Regular"), (True, False, "Bold"),
+                                (False, True, "Italic"), (True, True, "BoldItalic")):
+        name = f"Liberation{family.title()}-{style}"
+        pdfmetrics.registerFont(TTFont(name, str(FONT_ROOT / "liberation" / f"{name}.ttf")))
+        FONTS[(family, bold, italic)] = name
+BASE = FONTS[("sans", False, False)]
+SYMBOLS = "ScriberSymbols"
+pdfmetrics.registerFont(TTFont(SYMBOLS, str(FONT_ROOT / "dejavu" / "DejaVuSans.ttf")))
+FALLBACKS = [SYMBOLS]
+# Optional extra glyph coverage. The distribution font path is only a fallback on Linux.
+for extra_font in (ROOT / 'private/fonts/cjk.ttf', Path('/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf')):
+    if extra_font.is_file():
+        try:
+            pdfmetrics.registerFont(TTFont("ScriberCJK", str(extra_font)))
+        except (OSError, TTFError, ValueError):
             continue
-        for folder in ('liberation', 'liberation2'):
-            path = Path(f'/usr/share/fonts/truetype/{folder}/Liberation{family.title()}-{suffix}.ttf')
-            if path.is_file():
-                name = f'Scriber-{family}-{suffix}-fallback'
-                pdfmetrics.registerFont(TTFont(name, str(path)))
-                FONTS[key] = name
-                break
-        else:
-            if ('mono', bold, True) in FONTS:
-                FONTS[key] = FONTS[('mono', bold, True)]
-CJK_FONT = Path("/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf")
-if CJK_FONT.is_file():
-    pdfmetrics.registerFont(TTFont("ScriberCJK", str(CJK_FONT)))
+        FALLBACKS.append("ScriberCJK")
+        break
 ALIGN = dict(zip(("left", "center", "right", "justify"), (TA_LEFT, TA_CENTER, TA_RIGHT, TA_JUSTIFY)))
 
 
 def _spans(text, font):
-    if not CJK_FONT.is_file():
-        yield font, text
-        return
-    widths = pdfmetrics.getFont(font).face.charWidths
-    fallback = pdfmetrics.getFont("ScriberCJK").face.charWidths
-    for name, letters in groupby(text, lambda c: "ScriberCJK" if ord(c) not in widths and ord(c) in fallback else font):
+    coverage = [(name, pdfmetrics.getFont(name).face.charWidths) for name in (font, *FALLBACKS)]
+
+    def font_for(char):
+        code = ord(char)
+        return next((name for name, widths in coverage if code in widths), font)
+
+    for name, letters in groupby(text, font_for):
         yield name, "".join(letters)
 
 
 def _font(family, bold=False, italic=False):
-    return FONTS.get((family, bold, italic), FONTS.get((family, bold, False), FONTS.get((family, False, False), BASE)))
+    return FONTS.get((family, bold, italic), BASE)
 
 
 def _paragraph(text, style, *, spec=None, structured=False, literal_code=False, bold=False, preserve_case=False, runs=None):
@@ -181,7 +170,7 @@ def formatted_pdf(pages, title, preset, *, keep_breaks, flow_pages=False):
             elif block.kind == 'formula':
                 tree = parse_equation(block.text)
                 source = paragraph('formula', block.text, preserve_case=True)
-                story.append(EquationFlowable(tree, styles['formula'], source, BASE) if tree is not None else source)
+                story.append(EquationFlowable(tree, styles['formula'], source, SYMBOLS) if tree is not None else source)
             elif block.kind == 'code':
                 story.append(paragraph('body', block.text, literal_code=True, preserve_case=True))
             elif block.kind == 'list':

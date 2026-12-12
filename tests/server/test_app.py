@@ -2,6 +2,7 @@ import base64
 import importlib.util
 import io
 from pathlib import Path
+import sys
 
 import pytest
 from PIL import Image, ImageDraw, ImageFont
@@ -10,7 +11,7 @@ from pypdf import PdfReader
 
 register_heif_opener()
 HEADERS = {"X-Scriber": "1"}
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+FONT = Path(__file__).resolve().parents[2] / 'static/vendor/dejavu/DejaVuSans.ttf'
 
 
 @pytest.fixture
@@ -205,14 +206,25 @@ def test_root_serves_frontend(client):
     response.close()
     with client.get("/static/js/app.mjs") as asset:
         assert asset.status_code == 200
+        assert asset.mimetype in {"application/javascript", "text/javascript"}
+    with client.get("/static/fonts.css") as stylesheet:
+        assert stylesheet.status_code == 200
+        assert b'font-family: "Liberation Sans"' in stylesheet.data
+    with client.get("/static/vendor/liberation/LiberationSans-Regular.ttf") as font:
+        assert font.status_code == 200
+        assert font.data.startswith(b"\x00\x01\x00\x00")
 
 
-@pytest.mark.parametrize("command", [["app.py"], ["-m", "gunicorn", "-c", "gunicorn.conf.py", "app:app"]])
+@pytest.mark.parametrize("command", [
+    pytest.param(["app.py"], id="local"),
+    pytest.param(["-m", "gunicorn", "-c", "gunicorn.conf.py", "app:app"], id="gunicorn",
+                 marks=pytest.mark.skipif(sys.platform == "win32" or importlib.util.find_spec("gunicorn") is None,
+                                          reason="Gunicorn is an optional Unix server (install the server extra)")),
+])
 def test_python_entrypoint_uses_port_environment(command):
     import os
     import socket
     import subprocess
-    import sys
     import time
     import urllib.request
     with socket.socket() as sock:

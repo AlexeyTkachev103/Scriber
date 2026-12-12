@@ -2,17 +2,29 @@
 
 Turn photos, scans, and PDF pages into editable text. Use local Tesseract without an account, or configure a vision provider. Copy the text or download it as TXT, Word, or PDF. Translation is optional and uses a separate engine.
 
-## Start on Ubuntu or Debian
+## Start on Windows, macOS, or Linux
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run these commands from the `Scriber` directory:
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/). From the `Scriber` directory, run the same commands in PowerShell or a terminal on all three systems:
 
 ```sh
-sudo apt install fonts-dejavu-core tesseract-ocr tesseract-ocr-eng
 uv sync --locked --no-dev
 uv run --locked --no-dev python app.py
 ```
 
-Open <http://127.0.0.1:8782>. Press `Ctrl+C` to stop the server. You can open Scriber and import selectable PDF text without installing Tesseract, but you need an OCR engine to read page images.
+Open <http://127.0.0.1:8782>. Press `Ctrl+C` to stop the server. Scriber uses Python 3.12; `uv` installs it if needed. The macOS PDF dependency provides prebuilt packages for macOS 13 or later. No font installation is needed: the interface, preview, and PDF exports use the bundled Liberation fonts.
+
+### Install Tesseract for offline OCR
+
+You can open Scriber and import selectable PDF text without Tesseract. To transcribe photos and scanned pages offline, install it on the machine running Scriber:
+
+| OS | Install |
+| --- | --- |
+| Windows | Follow [Tesseract’s Windows installation instructions](https://tesseract-ocr.github.io/tessdoc/Installation.html#windows). Add the folder containing `tesseract.exe` to `PATH`, then open a new PowerShell window. |
+| macOS | With [Homebrew](https://brew.sh/), run `brew install tesseract`. |
+| Ubuntu or Debian | Run `sudo apt install tesseract-ocr tesseract-ocr-eng`. |
+| Fedora | Run `sudo dnf install tesseract tesseract-langpack-eng`. |
+
+Run `tesseract --version` to check the installation. Restart Scriber if it was already running.
 
 ## Try it
 
@@ -41,3 +53,7 @@ Copy or download work before closing or reloading the tab. Scriber does not save
 - [Recognition options and examples](docs/recognition.md)
 - [API reference](docs/api.md)
 - [Code map and tests](docs/development.md)
+
+## License
+
+Scriber is released under the [MIT License](LICENSE). Bundled fonts and libraries retain their own licenses in [`static/vendor/`](static/vendor/).

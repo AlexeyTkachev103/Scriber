@@ -11,7 +11,10 @@
   --mark: #e8effa;
   --source: #e1e7ec;
   --danger: #992e32;
-  font: 16px/1.5 system-ui, "Noto Sans", "Segoe UI", "Noto Sans CJK SC", "Noto Sans CJK JP", sans-serif;
+  --font-sans: "Liberation Sans", system-ui, sans-serif;
+  --font-serif: "Liberation Serif", Georgia, serif;
+  --font-mono: "Liberation Mono", ui-monospace, monospace;
+  font: 16px/1.5 var(--font-sans);
   background: var(--canvas);
   color: var(--ink);
 }
@@ -187,14 +190,14 @@ main.drag .welcome, main.drag .workspace { outline: 3px dashed var(--accent); ou
 .join-review li { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .join-word { overflow-wrap: anywhere; min-width: 0; }
 .preview-sheet { display: grid; gap: 14px; padding: clamp(14px, 2.2vw, 26px); max-width: 68ch; margin-inline: auto;
-                 font: 1rem/1.65 Georgia, serif; overflow-wrap: anywhere; }
+                 font: 1rem/1.65 var(--font-serif); overflow-wrap: anywhere; }
 .preview-sheet :is(p, h3, h4, h5, h6, blockquote, figure, pre) { margin: 0; }
 .preview-sheet :is(h3, h4, h5, h6) { line-height: 1.25; }
 .preview-sheet h3 { font-size: 1.6rem; }
 .preview-sheet h4 { font-size: 1.28rem; }
 .preview-sheet :is(h5, h6) { font-size: 1.08rem; }
 .preview-code { min-inline-size: 0; overflow-x: auto; padding: 8px 12px; background: var(--mark); }
-.preview-sheet :is(.preview-header, .preview-footer, .preview-caption, .preview-footnote, figcaption) { font: .875rem/1.4 system-ui, sans-serif; color: var(--muted); }
+.preview-sheet :is(.preview-header, .preview-footer, .preview-caption, .preview-footnote, figcaption) { font: .875rem/1.4 var(--font-sans); color: var(--muted); }
 .preview-body { white-space: pre-wrap; }
 .preview-quote { border-inline-start: 2px solid var(--line); padding-inline-start: 10px; }
 .preview-table { min-width: 0; overflow-x: auto; }

@@ -226,7 +226,8 @@ def test_stacked_settings_and_live_document_preview(browser, base_url, width):
         expect(proof.locator('.output-paper-columns')).to_have_css('column-count', '2')
         page.get_by_label('Font family', exact=True).select_option('serif')
         sample = proof.locator('.preview-body').first
-        expect(sample).to_have_css('font-family', re.compile('Georgia'))
+        expect(sample).to_have_css('font-family', re.compile('Liberation Serif'))
+        assert page.evaluate('async () => (await document.fonts.load(\'16px "Liberation Serif"\')).length') == 1
         before_font = sample.evaluate('node => parseFloat(getComputedStyle(node).fontSize)')
         page.get_by_label('Body size (pt)', exact=True).fill('18')
         page.wait_for_function("n => parseFloat(getComputedStyle(document.querySelector('.output-paper .preview-body')).fontSize) > n", arg=before_font)

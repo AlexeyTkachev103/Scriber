@@ -4,10 +4,12 @@ Start with the [README](../README.md) for normal use. Scriber is intended for a 
 
 ## Server and security
 
-The development server binds `127.0.0.1:8782`, with debug off. Use `PORT=8783 uv run --no-dev python app.py` to change the port. For Gunicorn:
+The local server binds `127.0.0.1:8782`, with debug off. To change the port, set `PORT` before launching it. In macOS/Linux shells, use `PORT=8783 uv run --locked --no-dev python app.py`; in PowerShell, run `$env:PORT = '8783'` before the usual launch command.
+
+Gunicorn is optional on Unix and does not run on Windows. On macOS or Linux:
 
 ```sh
-uv run --no-dev gunicorn -c gunicorn.conf.py app:app
+uv run --locked --extra server --no-dev gunicorn -c gunicorn.conf.py app:app
 ```
 
 Gunicorn also binds only to localhost. Use the supplied single worker with multiple threads so **Cancel now** and **Cancel layout scan** can notify the active Tesseract job while its page request is running. The browser sends one page per request; the API still accepts bounded batches without job IDs. The worker timeout is 1000 seconds. Keep batches small for AI (especially Cloud or two-pass layout scans) because deadlines are per request or connection, not per document. An interrupted cloud request may still be billable.
@@ -63,7 +65,7 @@ Translation can use a separate provider and model from OCR, including a text-onl
 | Can't see a HEIC or TIFF before OCR | Some browsers cannot display these natively. Scriber creates a JPEG preview after recognition; HEIC/TIFF containers use the first image or frame. |
 | Can't find a local Ollama model | Run Ollama on the Scriber host and install a vision model. Choose **Ollama (local)** in **App settings**, then **Load models** and select an **Installed vision model** above **Test engine**. |
 | Test or transcription reports an API problem | Check the selected model, key, API credits, and endpoint. Test results are in **App settings**; transcription details are in **Job details**. |
-| PDF glyphs are missing | Install `fonts-droid-fallback` for common Chinese/Japanese characters and `fonts-dejavu-extra` for additional print styles. Exact characters and styling depend on the available fonts. Searchable PDF uses a reduced-size JPEG preview (up to 2000 px on its longest edge), not the full-resolution original or a word-aligned, archival text layer. |
+| PDF glyphs are missing | Scriber bundles Liberation and a DejaVu symbol fallback. For additional Chinese or Japanese coverage, put a compatible TrueType font at `private/fonts/cjk.ttf` and restart. Scriber can also use Ubuntu/Debian’s `fonts-droid-fallback` when it is installed. Exact coverage depends on the font. Searchable PDF uses a reduced-size JPEG preview (up to 2000 px on its longest edge), not the full-resolution original or a word-aligned, archival text layer. |
 | Stop doesn't end OCR immediately | **Stop after this page** lets the current page finish. Use **Cancel now** to discard it and stop the batch. It also stops the Tesseract subprocess; an Ollama or remote provider request already sent may finish or incur charges. |
 | Saved defaults are missing | Check that you clicked **Save settings** or **Save as defaults**. Use the same browser profile and address, including hostname and port. Private browsing and clearing site data can remove saved choices. |
 | Need text from a long PDF book | Import a chapter or range, review the extracted or recognized text, then export it before clearing the workspace for the next range. The PDF file limit is 80 MiB; the workspace limit is 200 pages. |

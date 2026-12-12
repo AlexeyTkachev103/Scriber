@@ -20,7 +20,7 @@ Start with the [README](../README.md) to run Scriber. The app uses Flask and bro
 
 ## Run the tests
 
-Install Node.js 22+ and the local packages from the README. Install `tesseract-ocr-rus` for the Russian OCR cases. Then run:
+Install Node.js 22+, Tesseract, and the English and Russian OCR data from your platform’s package manager or installer. On Ubuntu/Debian, Russian data comes from `tesseract-ocr-rus`. Then run:
 
 ```sh
 uv sync --locked
@@ -31,4 +31,6 @@ node --test tests/js/*.test.mjs
 
 Run only `tests/server/` for Python and API checks, or `tests/browser/` for Playwright. The browser suite starts its own localhost server. It uses bundled or generated documents and mocked cloud responses. Set `SCRIBER_TEST_SCREENSHOTS` to a local directory (for example `private/test-screenshots`) to save captures. The higher-accuracy Tesseract test needs `SCRIBER_TESSDATA_BEST`; other optional language/font tests may skip if those files are absent.
 
-The `private/` directory, local credentials, and runtime artifacts do not belong in source control. The vendored libraries in `static/vendor/` retain their upstream license notices.
+The portability workflow checks server startup and PDF export on Linux, macOS, and Windows without Tesseract. To run the optional Gunicorn tests on Unix, sync with `uv sync --locked --extra server` first.
+
+The `private/` directory, local credentials, and runtime artifacts do not belong in source control. The vendored libraries and fonts in `static/vendor/` retain their upstream license notices.

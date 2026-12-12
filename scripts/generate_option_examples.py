@@ -17,7 +17,7 @@ from scriber.ocr.recognition_text import join_wrapped_words
 from scriber.documents.transcript import plain_text
 
 OUT = ROOT / 'static' / 'examples' / 'option-effects'
-FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
+FONT = ROOT / 'static/vendor/dejavu/DejaVuSans.ttf'
 
 
 def ocr(image, contrast):

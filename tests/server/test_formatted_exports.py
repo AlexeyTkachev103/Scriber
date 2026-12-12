@@ -56,6 +56,17 @@ def export(mode, *, preset=False, flow=False, pages=None, keep=None):
     return response.data
 
 
+def test_pdf_embeds_portable_fonts_and_keeps_cyrillic_and_symbols():
+    text = 'Café · Привет · ⟨π⟩'
+    document = PdfReader(BytesIO(export('text', pages=[{'text': text}])))
+    page = document.pages[0]
+    assert text in page.extract_text()
+    fonts = [ref.get_object() for ref in page['/Resources']['/Font'].values()]
+    for family in ('LiberationSans', 'DejaVuSans'):
+        face = next(font for font in fonts if family in font['/BaseFont'])
+        assert face['/FontDescriptor']['/FontFile2'].get_data()
+
+
 def test_text_pdf_typesets_math_and_markdown():
     with pymupdf.open(stream=export('text')) as document:
         page = document[0]

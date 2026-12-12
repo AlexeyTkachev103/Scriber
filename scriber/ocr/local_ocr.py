@@ -7,7 +7,7 @@ import re
 from shlex import join
 from shutil import which
 from statistics import median
-from subprocess import PIPE, Popen, TimeoutExpired
+from subprocess import PIPE, Popen, SubprocessError, TimeoutExpired, run
 from tempfile import TemporaryFile
 from time import monotonic
 
@@ -37,13 +37,10 @@ def data_dir(profile):
     return os.environ.get(f"SCRIBER_{suffix}", os.environ.get(f"SCRIBA_{suffix}", "")).strip()
 
 
-def data_config(path):
-    if not path:
-        return ""
-    # pytesseract splits this into subprocess arguments; one quoted directory only.
-    if any(char in path for char in '"\\\r\n'):
+def _tessdata_args(path):
+    if any(ord(char) < 32 or char == '"' for char in path):
         raise ValueError("Invalid Tesseract data directory")
-    return f'--tessdata-dir "{path}"'
+    return ["--tessdata-dir", path] if path else []
 
 
 @lru_cache(maxsize=8)
@@ -51,8 +48,10 @@ def _installed(profile, path, system_path):
     try:
         if profile == "best" and not path:
             return frozenset()
-        return frozenset(pytesseract.get_languages(config=data_config(path)))
-    except (RuntimeError, ValueError, OSError):
+        command = [pytesseract.pytesseract.tesseract_cmd, '--list-langs', *_tessdata_args(path)]
+        result = run(command, capture_output=True, encoding='utf-8', errors='replace', timeout=5, check=True)
+        return frozenset(code for code in result.stdout.splitlines() if re.fullmatch(r'[a-z_]+', code))
+    except (SubprocessError, ValueError, OSError):
         return frozenset()
 
 
@@ -154,10 +153,8 @@ def _tesseract_output(image, language, directory, psm, output, timeout, cancel):
     """Keep the image in a private temporary file and read results from stdout."""
     deadline = monotonic() + timeout
     check_cancelled(cancel)
-    data_config(directory)  # Keep the same path validation used for language discovery.
-    cmd = [pytesseract.pytesseract.tesseract_cmd, 'stdin', 'stdout', '-l', language, '--psm', str(psm)]
-    if directory:
-        cmd += ['--tessdata-dir', directory]
+    cmd = [pytesseract.pytesseract.tesseract_cmd, 'stdin', 'stdout', '-l', language, '--psm', str(psm),
+           *_tessdata_args(directory)]
     if output == 'tsv':
         cmd += ['-c', 'tessedit_create_tsv=1']
     # A seekable temporary input prevents blocking on a full stdin pipe while polling the child.
